@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>David Daniels Homeschool Database</title>
+  <meta name="description" content="Find homeschool groups by U.S. state." />
+  <style>
+    :root{--ink:#0a0a0a;--muted:#6b7280;--line:#e5e7eb;--bg:#fafafa;--brand:#111827;--link:#3730a3}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+    .container{max-width:72rem;margin:0 auto;padding:2rem 1rem}
+    header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.85);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+    header .wrap{max-width:72rem;margin:0 auto;height:64px;padding:0 16px;display:flex;align-items:center;gap:.75rem}
+    .logo{height:36px;width:36px;border-radius:14px;background:linear-gradient(135deg,#6366F1,#0EA5E9,#10B981)}
+    h1{font-size:1.5rem;margin:.25rem 0 0}
+    .muted{color:var(--muted)}
+    .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px}
+    .grid{display:grid;gap:12px}
+    @media(min-width:640px){.grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(min-width:1024px){.grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    input,select,button{font:inherit}
+    .input,.select{width:100%;border:1px solid #d1d5db;border-radius:12px;padding:10px 12px;background:#fff}
+    .toolbar{display:grid;gap:10px}
+    @media(min-width:768px){.toolbar{grid-template-columns:2fr 1fr}}
+    .chip{font-size:.8rem;border:1px solid #d1d5db;border-radius:999px;padding:.2rem .6rem;background:#fff}
+    .chip.active{background:#0a0a0a;color:#fff;border-color:#0a0a0a}
+    a.card{display:block;text-decoration:none;color:inherit;transition:box-shadow .15s}
+    a.card:hover{box-shadow:0 4px 18px rgba(0,0,0,.06)}
+    .link{color:var(--link);word-break:break-all;font-size:.85rem}
+    .row{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+    .az button{border:1px solid transparent;border-radius:8px;padding:.15rem .4rem}
+    .az button:hover{background:#f3f4f6}
+    footer{border-top:1px solid var(--line);background:#fff;color:#4b5563}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="logo"></div>
+      <div>
+        <div style="font-weight:600;letter-spacing:-0.01em">David Daniels Homeschool Database</div>
+        <div class="muted" style="font-size:.85rem">Contact: ddaniels@rickettsgreatbookscollege.org</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h1>Find a Homeschool Group</h1>
+      <p class="muted" style="margin:.25rem 0 0 .0">Search by name or filter by state. All 50 states included.</p>
+
+      <div class="toolbar" style="margin-top:14px">
+        <input id="q" class="input" placeholder="Search organizations (e.g., HEAV, THSC, Iowa)" />
+        <select id="state" class="select">
+          <option value="">All States</option>
+        </select>
+      </div>
+
+      <!-- A–Z jump -->
+      <div class="row az muted" style="margin-top:10px;font-size:.85rem">
+        <script>
+          // Filled by JS after states load
+        </script>
+        <button id="resetBtn" title="Reset">Reset</button>
+      </div>
+
+      <!-- Results -->
+      <div id="results" class="grid cols-2 cols-3" style="margin-top:16px"></div>
+      <p id="empty" class="muted" style="display:none;margin-top:20px">No matches. Try another search or state.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:.75rem">
+      <div>© <span id="year"></span> David Daniels Homeschool Database. All rights reserved.</div>
+    </div>
+  </footer>
+
+  <script>
+    // ---------- Data (50 states covered, some states have multiple orgs) ----------
+    const DATA = [
+      { state: "Alabama", name: "Homeschool Alabama", url: "https://www.homeschoolalabama.org" },
+      { state: "Alaska", name: "Alaska Private and Home Educators Association", url: "https://aphea.org" },
+      { state: "Arizona", name: "Arizona Families for Home Education", url: "https://afhe.org" },
+      { state: "Arkansas", name: "The Education Alliance", url: "https://arkansashomeschool.org" },
+
+      { state: "California", name: "Christian Home Educators Association of CA", url: "https://www.cheaofca.org" },
+      { state: "California", name: "California Homeschool Network", url: "https://www.californiahomeschool.net" },
+      { state: "California", name: "Homeschool Association of California", url: "https://www.hsc.org" },
+
+      { state: "Colorado", name: "Christian Home Educators of Colorado", url: "https://chec.org" },
+      { state: "Connecticut", name: "TEACH Connecticut", url: "https://www.teachct.org" },
+      { state: "Delaware", name: "Delaware Home Educators Association", url: "https://www.dhea.org" },
+      { state: "Florida", name: "Florida Parent Educators Association", url: "https://fpea.com" },
+      { state: "Georgia", name: "Georgia Home Education Association", url: "https://ghea.org" },
+      { state: "Hawaii", name: "Christian Homeschoolers of Hawaii", url: "https://www.christianhomeschoolersofhawaii.org" },
+      { state: "Idaho", name: "Homeschool Idaho", url: "https://homeschoolidaho.org" },
+      { state: "Illinois", name: "Illinois Christian Home Educators", url: "https://iche.org" },
+
+      { state: "Indiana", name: "The Indiana Association of Home Educators", url: "https://iahe.net" },
+      { state: "Indiana", name: "Indiana Foundation for Homeschooling", url: "https://www.indianahomeschooling.org" },
+
+      { state: "Iowa", name: "Homeschool Iowa", url: "https://homeschooliowa.org" },
+
+      { state: "Kansas", name: "Christian Home Educators Confederation of Kansas", url: "https://kansashomeschool.org" },
+      { state: "Kansas", name: "Kansas Home Educators", url: "https://www.kshomeeducators.com" },
+      { state: "Kansas", name: "Midwest Parent Educators", url: "https://midwesthomeschoolers.org" },
+
+      { state: "Kentucky", name: "Christian Home Educators of Kentucky", url: "https://www.facebook.com" },
+
+      { state: "Louisiana", name: "Homeschool Louisiana", url: "https://www.homeschoollouisiana.org" },
+      { state: "Maine", name: "Homeschoolers of Maine", url: "https://www.homeschoolersofmaine.org" },
+
+      { state: "Maryland", name: "Maryland Association of Christian Home Educators", url: "https://machemd.org" },
+      { state: "Maryland", name: "Maryland Catholic Resources", url: "https://marylandarch.com" },
+
+      { state: "Massachusetts", name: "MassHOPE – Massachusetts Homeschool Organization of Parent Educators", url: "https://masshope.org" },
+      { state: "Massachusetts", name: "Massachusetts Home Learning Association", url: "https://www.mhla.org" },
+
+      { state: "Michigan", name: "Michigan Christian Homeschool Network", url: "https://www.michn.org" },
+      { state: "Minnesota", name: "MÂCHÉ – Minnesota Association of Christian Home Educators", url: "https://mache.org" },
+      { state: "Mississippi", name: "Mississippi Home Educators Association", url: "https://www.mhea.net" },
+
+      { state: "Missouri", name: "Families for Home Education Missouri", url: "https://fhe-mo.org" },
+      { state: "Missouri", name: "Missouri Association of Teaching Christian Homes", url: "https://www.match-inc.org" },
+      { state: "Missouri", name: "Midwest Parent Educators", url: "https://midwesthomeschoolers.org" },
+
+      { state: "Montana", name: "Montanans Assembling Together for Christian Home Education", url: "https://www.matcheonline.com" },
+      { state: "Montana", name: "Montana Coalition of Home Educators", url: "https://www.mtche.org" },
+
+      { state: "Nebraska", name: "Nebraska Christian Home Educators Association", url: "https://nchea.org" },
+      { state: "Nebraska", name: "Nebraska Homeschool", url: "https://www.nebraskahomeschool.org" },
+
+      { state: "Nevada", name: "Nevada Homeschool Network", url: "https://nevadahomeschoolnetwork.com" },
+      { state: "New Hampshire", name: "Granite State Home Educators", url: "https://granitestatehomeeducators.org" },
+      { state: "New Jersey", name: "New Jersey Homeschool Association", url: "https://newjerseyhomeschool.wordpress.com" },
+      { state: "New Mexico", name: "CAPE – Christian Association of Parent Educators of New Mexico", url: "https://www.cape-nm.org" },
+      { state: "New York", name: "Homeschool New York", url: "https://www.leah.org" },
+
+      { state: "North Carolina", name: "NCHE – North Carolinians for Home Education", url: "https://www.nche.com" },
+      { state: "North Dakota", name: "North Dakota Home School Association", url: "https://www.ndhsa.org" },
+
+      { state: "Ohio", name: "Christian Home Educators of Ohio", url: "https://www.cheohome.org" },
+      { state: "Oklahoma", name: "Homeschool Oklahoma", url: "https://www.homeschooloklahoma.org" },
+      { state: "Oregon", name: "OCEANetwork – Oregon Christian Home Education Association Network", url: "https://www.oceanetwork.org" },
+
+      { state: "Pennsylvania", name: "CHAP – Christian Homeschool Association of Pennsylvania", url: "https://chaponline.com" },
+
+      { state: "Rhode Island", name: "RIGHT – Rhode Island Guild of Home Teachers", url: "https://www.rihomeschool.com" },
+      { state: "Rhode Island", name: "ENRICHri – A Rhode Island Home Education Community", url: "https://enrichri.org" },
+
+      { state: "South Carolina", name: "South Carolina Association of Independent Home Schools", url: "https://schomeschooling.com" },
+      { state: "South Carolina", name: "South Carolina Home Educators Association", url: "https://schea.net" },
+
+      { state: "South Dakota", name: "South Dakota Christian Home Educators", url: "https://www.facebook.com" },
+
+      { state: "Tennessee", name: "Memphis-Area Home Education Association", url: "https://www.mymhea.org" },
+      { state: "Tennessee", name: "THEA-ME – Tennessee Home Education Association – Mid-East Chapter", url: "https://mideastthea.com" },
+      { state: "Tennessee", name: "Tennessee Home Education Association", url: "https://www.tnhea.org" },
+
+      { state: "Texas", name: "Homeschool Association of the Lone Star State", url: "https://halss.org" },
+      { state: "Texas", name: "THE – Texas Home Educators", url: "https://texashomeeducators.org" },
+      { state: "Texas", name: "North Texas Home Educators Network", url: "https://nthen.org" },
+      { state: "Texas", name: "THSC – Texas Home School Coalition", url: "https://thsc.org" },
+      { state: "Texas", name: "Greater Houston Area Home Educators", url: "https://www.g-hah.org" },
+
+      { state: "Utah", name: "UTCH (You Teach) – Utah Christian Homeschool Association", url: "https://www.utch.org" },
+      { state: "Vermont", name: "Homeschooling Vermont", url: "https://www.facebook.com" },
+
+      { state: "Virginia", name: "HEAV – Home Educators Association of Virginia", url: "https://heav.org" },
+      { state: "Virginia", name: "HEAV – VA Support Group Leaders Help", url: "https://heav.org" },
+      { state: "Virginia", name: "VaHomeschoolers – The Organization of Virginia Homeschoolers", url: "https://vahomeschoolers.org" },
+
+      { state: "Washington", name: "Christian Heritage Home Educators of Washington", url: "https://christianheritagewa.org" },
+      { state: "Washington", name: "WHO – Washington Homeschool Organization", url: "https://washhomeschool.org" },
+
+      { state: "West Virginia", name: "Christian Home Educators of West Virginia", url: "https://chewv.org" },
+      { state: "West Virginia", name: "West Virginia Home Educators Association", url: "https://www.wvhea.org" },
+
+      { state: "Wisconsin", name: "Wisconsin Homeschool Association", url: "https://wihomeschool.org" },
+      { state: "Wyoming", name: "Homeschooling of Wyoming", url: "https://homeschoolwy.org" },
+    ];
+
+    // ---------- Tiny app logic (no frameworks) ----------
+    const $q = document.getElementById('q');
+    const $state = document.getElementById('state');
+    const $results = document.getElementById('results');
+    const $empty = document.getElementById('empty');
+    const $year = document.getElementById('year');
+    const $resetBtn = document.getElementById('resetBtn');
+
+    $year.textContent = new Date().getFullYear();
+
+    // Populate state select (A–Z)
+    const states = [...new Set(DATA.map(d => d.state))].sort((a,b)=>a.localeCompare(b));
+    for (const s of states) {
+      const opt = document.createElement('option');
+      opt.value = s; opt.textContent = s;
+      $state.appendChild(opt);
+    }
+
+    // Render results
+    function render() {
+      const needle = ($q.value || '').trim().toLowerCase();
+      const statePick = $state.value;
+
+      const list = DATA.filter(r =>
+        (!statePick || r.state === statePick) &&
+        (!needle || r.name.toLowerCase().includes(needle) || r.state.toLowerCase().includes(needle))
+      );
+
+      $results.innerHTML = '';
+      if (!list.length) {
+        $empty.style.display = 'block';
+        return;
+      }
+      $empty.style.display = 'none';
+
+      for (const r of list) {
+        const a = document.createElement('a');
+        a.className = 'card';
+        a.href = r.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.innerHTML = `
+          <p class="muted" style="font-size:.8rem">${r.state}</p>
+          <div style="font-weight:600;line-height:1.2;margin-top:.15rem">${r.name}</div>
+          <div class="link" style="margin-top:.3rem">${r.url}</div>
+        `;
+        $results.appendChild(a);
+      }
+    }
+
+    $q.addEventListener('input', render);
+    $state.addEventListener('change', render);
+    $resetBtn.addEventListener('click', () => { $state.value=''; $q.value=''; render(); });
+
+    // Build A–Z jump row
+    (function buildAZ(){
+      const row = document.querySelector('.row.az');
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+      for (const ch of letters) {
+        const b = document.createElement('button');
+        b.textContent = ch;
+        b.addEventListener('click', () => {
+          const match = states.find(s => s.startsWith(ch));
+          if (match) { $state.value = match; render(); }
+        });
+        row.insertBefore(b, $resetBtn);
+      }
+    })();
+
+    render();
+  </script>
+</body>
+</html>
